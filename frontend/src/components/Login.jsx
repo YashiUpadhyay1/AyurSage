@@ -23,7 +23,7 @@ export default function Login() {
       alert("Login Successful 🌿");
       navigate("/home");
     } catch {
-      alert("Wrong Email or Password ❌");
+      alert("Wrong Email or Password ");
     }
   };
 

@@ -1,14 +1,14 @@
+require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const cors = require("cors");
-require("dotenv").config();
+
 
 const User = require("./models/User");
 const doshaRoutes = require("./routes/dosha");
 const consultationRoutes = require("./routes/consultation");
-const mlRoutes = require("./routes/mlRoutes");
 
 const app = express();
 
@@ -19,7 +19,6 @@ app.use(cors());
 // API Routes
 app.use("/api/dosha", doshaRoutes);
 app.use("/api/consultation", consultationRoutes);
-app.use("/api/ml", mlRoutes);
 
 // Database
 mongoose.connect(process.env.MONGO_URI)

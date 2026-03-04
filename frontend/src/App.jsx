@@ -10,7 +10,7 @@ import Result from "./components/Result";
 import Dashboard from "./components/Dashboard";
 import Consultation from "./components/Consultation";
 import ProtectedRoute from "./components/ProtectedRoute";
-
+import MyConsultations from "./components/MyConsultations";
 import "./style.css";
 
 export default function App() {
@@ -74,6 +74,15 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Consultation />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/my-consultations"
+          element={
+            <ProtectedRoute>
+              <MyConsultations />
             </ProtectedRoute>
           }
         />

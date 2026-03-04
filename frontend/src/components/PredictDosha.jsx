@@ -3,63 +3,76 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "../style.css";
 
+// Component used to collect user information and predict their Ayurvedic dosha
 export default function PredictDosha() {
+
+  // Hook used to navigate between routes
   const navigate = useNavigate();
+
+  // State to control which step of the form is currently active
   const [step, setStep] = useState(1);
 
+  // State to store all user input values
   const [form, setForm] = useState({
-    Age: "",
-    Gender: "",
-    Prakriti: "Vata", // default (model requires it)
-    Symptoms: "",
-    "Stress Level": "",
-    "Sleep Pattern": "",
-    "Diet Type": "",
-    Season: "",
-    Climate: "Cold" // default
+    age: "",
+    gender: "",
+    diet: "",
+    season: "",
+    sleep: "",
+    stress: "",
+    symptoms: ""
   });
 
+  // Move to the next step of the assessment form
   const nextStep = () => setStep((prev) => prev + 1);
+
+  // Move back to the previous step
   const prevStep = () => setStep((prev) => prev - 1);
 
+  // Function to detect dosha based on simple rule logic and save result to backend
   const handleSubmit = async () => {
+
+    // Default dosha state
+    let detectedDosha = "Balanced";
+
+    // Simple rule-based logic for dosha prediction
+    if (form.sleep === "Poor") detectedDosha = "Vata";
+    if (form.stress === "High") detectedDosha = "Pitta";
+    if (form.diet === "Non-Vegetarian" && form.season === "Winter") detectedDosha = "Kapha";
+
+    // Retrieve authentication token
     const token = localStorage.getItem("token");
 
     try {
-      // 🔥 Call ML backend route
-      const response = await axios.post(
-        "http://localhost:5000/api/ml/predict",
-        form,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json"
-          }
-        }
-      );
 
-      const data = response.data;
-
-      // Optional: Save assessment history
+      // Send dosha result and user details to backend API
       await axios.post(
         "http://localhost:5000/api/dosha",
-        { result: data.predicted_dosha, details: form },
+        { result: detectedDosha, details: form },
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      navigate("/result", { state: { result: data } });
+      // Navigate to result page and pass result data
+      navigate("/result", {
+        state: { result: detectedDosha, details: form }
+      });
 
     } catch (err) {
-      console.error("Prediction Error:", err);
-      alert("ML prediction failed. Make sure Flask server is running.");
+
+      // Show error if saving assessment fails
+      console.error(err);
+      alert("Failed to save assessment");
+
     }
   };
 
   return (
     <div className="home-container predict-container">
 
-      {/* NAVBAR */}
+      {/* Navigation bar */}
       <div className="home-navbar">
+
+        {/* Application logo and brand name */}
         <div className="brand-mini">
           <div className="logo-circle">
             <img src="/images/logo.jpeg" alt="Ayur Logo" className="logo-img" />
@@ -67,30 +80,41 @@ export default function PredictDosha() {
           AyurSage
         </div>
 
+        {/* Navigation menu */}
         <div className="nav-menu">
+
+          {/* Current active page */}
           <button className="nav-pill active">Predict Dosha</button>
-          <button className="nav-pill" onClick={() => navigate("/dashboard")}>
+
+          {/* Navigate to dashboard */}
+          <button
+            className="nav-pill"
+            onClick={() => navigate("/dashboard")}
+          >
             Dashboard
           </button>
+
         </div>
 
+        {/* Back button to return to home */}
         <button
           className="logout-pill"
-          onClick={() => {
-            localStorage.removeItem("token");
-            navigate("/");
-          }}
+          onClick={() => navigate("/home")}
         >
-          Sign Out
+          ← Back
         </button>
+
       </div>
 
+      {/* Page title */}
       <h1 className="home-title">Dosha Assessment</h1>
+
+      {/* Page subtitle */}
       <p className="home-sub">
         Complete this 3-step assessment to discover your Ayurvedic body type.
       </p>
 
-      {/* STEP INDICATOR */}
+      {/* Step indicator showing current progress */}
       <div className="step-container">
         {[1, 2, 3].map((num) => (
           <div
@@ -103,21 +127,21 @@ export default function PredictDosha() {
         ))}
       </div>
 
+      {/* Assessment form container */}
       <div className="assessment-center">
         <div className="assessment-card">
 
-          {/* STEP 1 */}
+          {/* Step 1: Personal Information */}
           {step === 1 && (
             <>
-              <h3 className="form-title">👤 Personal Information</h3>
+              <h3 className="form-title">Personal Information</h3>
 
               <label>Age</label>
               <input
                 type="number"
-                value={form.Age}
-                onChange={(e) =>
-                  setForm({ ...form, Age: e.target.value })
-                }
+                placeholder="Enter your age"
+                value={form.age}
+                onChange={(e) => setForm({ ...form, age: e.target.value })}
               />
 
               <label>Gender</label>
@@ -125,12 +149,8 @@ export default function PredictDosha() {
                 {["Male", "Female", "Other"].map((g) => (
                   <div
                     key={g}
-                    className={`choice-btn ${
-                      form.Gender === g ? "selected" : ""
-                    }`}
-                    onClick={() =>
-                      setForm({ ...form, Gender: g })
-                    }
+                    className={`choice-btn ${form.gender === g ? "selected" : ""}`}
+                    onClick={() => setForm({ ...form, gender: g })}
                   >
                     {g}
                   </div>
@@ -143,19 +163,17 @@ export default function PredictDosha() {
             </>
           )}
 
-          {/* STEP 2 */}
+          {/* Step 2: Lifestyle Information */}
           {step === 2 && (
             <>
-              <h3 className="form-title">🌿 Lifestyle Habits</h3>
+              <h3 className="form-title">Lifestyle Habits</h3>
 
               <label>Diet Type</label>
               <select
-                value={form["Diet Type"]}
-                onChange={(e) =>
-                  setForm({ ...form, "Diet Type": e.target.value })
-                }
+                value={form.diet}
+                onChange={(e) => setForm({ ...form, diet: e.target.value })}
               >
-                <option value="">Select</option>
+                <option value="">Select diet pattern</option>
                 <option value="Vegetarian">Vegetarian</option>
                 <option value="Non-Vegetarian">Non-Vegetarian</option>
                 <option value="Vegan">Vegan</option>
@@ -163,12 +181,10 @@ export default function PredictDosha() {
 
               <label>Season</label>
               <select
-                value={form.Season}
-                onChange={(e) =>
-                  setForm({ ...form, Season: e.target.value })
-                }
+                value={form.season}
+                onChange={(e) => setForm({ ...form, season: e.target.value })}
               >
-                <option value="">Select</option>
+                <option value="">Select season</option>
                 <option value="Spring">Spring</option>
                 <option value="Summer">Summer</option>
                 <option value="Monsoon">Monsoon</option>
@@ -176,27 +192,23 @@ export default function PredictDosha() {
                 <option value="Winter">Winter</option>
               </select>
 
-              <label>Sleep Pattern</label>
+              <label>Sleep Quality</label>
               <select
-                value={form["Sleep Pattern"]}
-                onChange={(e) =>
-                  setForm({ ...form, "Sleep Pattern": e.target.value })
-                }
+                value={form.sleep}
+                onChange={(e) => setForm({ ...form, sleep: e.target.value })}
               >
-                <option value="">Select</option>
+                <option value="">Select sleep quality</option>
                 <option value="Good">Good</option>
                 <option value="Average">Average</option>
-                <option value="Insomnia">Insomnia</option>
+                <option value="Poor">Poor</option>
               </select>
 
               <label>Stress Level</label>
               <select
-                value={form["Stress Level"]}
-                onChange={(e) =>
-                  setForm({ ...form, "Stress Level": e.target.value })
-                }
+                value={form.stress}
+                onChange={(e) => setForm({ ...form, stress: e.target.value })}
               >
-                <option value="">Select</option>
+                <option value="">Select stress level</option>
                 <option value="Low">Low</option>
                 <option value="Moderate">Moderate</option>
                 <option value="High">High</option>
@@ -213,18 +225,18 @@ export default function PredictDosha() {
             </>
           )}
 
-          {/* STEP 3 */}
+          {/* Step 3: Symptoms Information */}
           {step === 3 && (
             <>
-              <h3 className="form-title">🩺 Current Symptoms</h3>
+              <h3 className="form-title">Current Symptoms</h3>
 
               <textarea
-                placeholder="Describe your symptoms..."
-                value={form.Symptoms}
+                placeholder="Describe your current symptoms..."
+                value={form.symptoms}
                 onChange={(e) =>
-                  setForm({ ...form, Symptoms: e.target.value })
+                  setForm({ ...form, symptoms: e.target.value })
                 }
-              />
+              ></textarea>
 
               <div className="button-row">
                 <button className="back-btn" onClick={prevStep}>

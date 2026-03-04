@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom"; 
 import "../style.css";
 
-const questions = [  
+const questions = [
   {
     question: "What is your body frame?",
     options: [
@@ -245,42 +246,120 @@ const questions = [
 ];
 
 export default function PredictPrakriti() {
+
+  // Hook used for page navigation
+  const navigate = useNavigate();
+
+  // Stores the selected answers for each question
   const [answers, setAnswers] = useState({});
+
+  // Stores the calculated prakriti result
   const [result, setResult] = useState(null);
 
+  // Text used for typewriter animation
+  const fullText = "Answer honestly to discover your natural constitution 🌿";
+
+  // State for animated subtitle text
+  const [displayText, setDisplayText] = useState("");
+
+  /*
+    Typewriter animation effect that gradually reveals
+    the subtitle text on the page.
+  */
+  useEffect(() => {
+    let i = 0;
+
+    const interval = setInterval(() => {
+      setDisplayText(fullText.slice(0, i + 1));
+      i++;
+
+      if (i === fullText.length) clearInterval(interval);
+
+    }, 30);
+
+    return () => clearInterval(interval);
+
+  }, []);
+
+  /*
+    Function called when a user selects an option.
+    It stores the selected dosha for that question.
+  */
   const handleSelect = (qIndex, dosha) => {
     setAnswers({ ...answers, [qIndex]: dosha });
   };
 
+  /*
+    Calculates the user's Prakriti result by:
+    1. Counting how many answers belong to each dosha
+    2. Converting counts into percentages
+    3. Determining the dominant dosha
+  */
   const calculatePrakriti = () => {
+
+    // Check if all questions are answered
+    if (Object.keys(answers).length < questions.length) {
+      alert("Please answer all questions!");
+      return;
+    }
+
+    // Initialize dosha counters
     const counts = { Vata: 0, Pitta: 0, Kapha: 0 };
 
+    // Count selected doshas
     Object.values(answers).forEach(d => counts[d]++);
 
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
+    // Convert counts into percentage values
     const percentages = {
       Vata: Math.round((counts.Vata / total) * 100),
       Pitta: Math.round((counts.Pitta / total) * 100),
       Kapha: Math.round((counts.Kapha / total) * 100)
     };
 
+    // Determine the dominant dosha
     const dominant = Object.keys(percentages).reduce((a, b) =>
       percentages[a] > percentages[b] ? a : b
     );
 
+    // Save result to state
     setResult({ percentages, dominant });
   };
 
   return (
     <div className="prakriti-page">
-      <div className="prakriti-container">
-        <h1>Prakriti Assessment</h1>
-        <p>Answer honestly to discover your natural constitution 🌿</p>
 
+      {/* Back button to return to Home page */}
+      <button
+        className="logout-pill"
+        style={{
+          position: "fixed",
+          top: "90px",
+          right: "110px",
+          zIndex: 1000
+        }}
+        onClick={() => navigate("/home")}
+      >
+        ← Back
+      </button>
+
+      <div className="prakriti-container">
+
+        {/* Page title */}
+        <h1 className="prakriti-title">Prakriti Assessment</h1>
+
+        {/* Animated subtitle */}
+        <p className="prakriti-subtitle">{displayText}</p>
+
+        {/* Display all assessment questions */}
         {questions.map((q, index) => (
           <div className="question-card" key={index}>
+
+            {/* Question text */}
             <h3>{index + 1}. {q.question}</h3>
+
+            {/* Options for the question */}
             {q.options.map((opt, i) => (
               <label className="option" key={i}>
                 <input
@@ -291,21 +370,49 @@ export default function PredictPrakriti() {
                 {opt.text}
               </label>
             ))}
+
           </div>
         ))}
 
+        {/* Button to submit the assessment */}
         <button className="submit-btn" onClick={calculatePrakriti}>
           Submit Assessment
         </button>
 
+        {/* Display result only after calculation */}
         {result && (
-          <div className="result-box">
-            <p>🧘 <strong>Dominant Prakriti:</strong> {result.dominant}</p>
-            <p>Vata: {result.percentages.Vata}%</p>
-            <p>Pitta: {result.percentages.Pitta}%</p>
-            <p>Kapha: {result.percentages.Kapha}%</p>
+          <div className="prakriti-result-card">
+
+            <h2 className="result-title">🌿 Your Prakriti Result</h2>
+
+            {/* Dominant dosha */}
+            <div className="dominant-box">
+              <span>Dominant Type</span>
+              <h3>{result.dominant}</h3>
+            </div>
+
+            {/* Dosha percentage bars */}
+            {Object.entries(result.percentages).map(([dosha, value]) => (
+              <div className="dosha-row" key={dosha}>
+
+                <div className="dosha-label">
+                  <span>{dosha}</span>
+                  <span>{value}%</span>
+                </div>
+
+                <div className="progress-bar">
+                  <div
+                    className={`progress-fill ${dosha.toLowerCase()}`}
+                    style={{ width: `${value}%` }}
+                  ></div>
+                </div>
+
+              </div>
+            ))}
+
           </div>
         )}
+
       </div>
     </div>
   );
